@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IncluMatch – Des rencontres sans barrières</title>
+
+<style>
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #f2f4f7;
+    color: #333;
+}
+
+/* HEADER */
+header {
+    background: linear-gradient(135deg, #4a90e2, #6cc1a0);
+    color: white;
+    padding: 20px;
+    text-align: center;
+    position: relative;
+}
+
+header h1 {
+    margin: 5px 0;
+}
+
+/* NOTIFICATION ICON */
+#notifIcon {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    font-size: 22px;
+    cursor: pointer;
+}
+
+#notifCount {
+    background: red;
+    color: white;
+    font-size: 12px;
+    padding: 3px 6px;
+    border-radius: 50%;
+    position: absolute;
+    top: -8px;
+    right: -8px;
+}
+
+/* SECTIONS */
+section {
+    max-width: 450px;
+    margin: 20px auto;
+    background: white;
+    padding: 20px;
+    border-radius: 15px;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+}
+
+.hidden {
+    display: none;
+}
+
+/* FORM */
+input, select, textarea, button {
+    width: 100%;
+    padding: 12px;
+    margin-top: 10px;
+}
+
+button {
+    background: #4a90e2;
+    color: white;
+    border: none;
+    border-radius: 25px;
+    cursor: pointer;
+}
+
+/* CARD */
+.card {
+    border-radius: 20px;
+    overflow: hidden;
+    text-align: center;
+}
+
+.card img {
+    width: 100%;
+    height: 350px;
+    object-fit: cover;
+}
+
+.card-content {
+    padding: 15px;
+}
+
+/* ACTIONS */
+.actions {
+    display: flex;
+    justify-content: space-around;
+    margin-top: 15px;
+}
+
+.action-btn {
+    width: 70px;
+    height: 70px;
+    border-radius: 50%;
+    border: none;
+    font-size: 28px;
+    cursor: pointer;
+}
+
+.like { background: #4CAF50; color: white; }
+.dislike { background: #ff5a5a; color: white; }
+
+/* INBOX */
+.message {
+    border-bottom: 1px solid #ddd;
+    padding: 10px 0;
+}
+
+footer {
+    text-align: center;
+    padding: 15px;
+    color: #666;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>IncluMatch 💙</h1>
+    <p>Des rencontres sincères, sans jugement</p>
+
+    <div id="notifIcon" onclick="openInbox()">
+        🔔
+        <span id="notifCount" class="hidden">0</span>
+    </div>
+</header>
+
+<!-- FORMULAIRE -->
+<section id="formSection">
+    <h2>Créer ton profil</h2>
+
+    <form id="profileForm">
+        <input type="text" id="name" placeholder="Prénom" required>
+        <input type="number" id="age" placeholder="Âge" required>
+
+        <select id="handicap">
+            <option>Non précisé</option>
+            <option>Moteur</option>
+            <option>Sensoriel</option>
+            <option>Psychique</option>
+            <option>Maladie chronique</option>
+        </select>
+
+        <textarea id="bio" placeholder="Parle un peu de toi..." required></textarea>
+        <input type="file" id="photo" accept="image/*" required>
+
+        <button type="submit">Créer mon profil</button>
+    </form>
+</section>
+
+<!-- SWIPE -->
+<section id="swipeSection" class="hidden">
+    <div id="cardContainer"></div>
+
+    <div class="actions">
+        <button class="action-btn dislike">❌</button>
+        <button class="action-btn like">❤️</button>
+    </div>
+</section>
+
+<!-- BOITE DE RECEPTION -->
+<section id="inboxSection" class="hidden">
+    <h2>Boîte de réception</h2>
+    <div id="messages"></div>
+</section>
+
+<footer>
+    © 2026 – IncluMatch | Inclusion • Respect • Bienveillance
+</footer>
+
+<script>
+let profiles = [];
+let index = 0;
+let notifications = [];
+
+const form = document.getElementById("profileForm");
+const formSection = document.getElementById("formSection");
+const swipeSection = document.getElementById("swipeSection");
+const inboxSection = document.getElementById("inboxSection");
+const cardContainer = document.getElementById("cardContainer");
+const notifCount = document.getElementById("notifCount");
+const messages = document.getElementById("messages");
+
+form.addEventListener("submit", e => {
+    e.preventDefault();
+
+    const reader = new FileReader();
+    reader.onload = () => {
+        profiles.push({
+            name: name.value,
+            age: age.value,
+            handicap: handicap.value,
+            bio: bio.value,
+            photo: reader.result
+        });
+
+        formSection.classList.add("hidden");
+        swipeSection.classList.remove("hidden");
+        showProfile();
+    };
+    reader.readAsDataURL(photo.files[0]);
+});
+
+function showProfile() {
+    if (index >= profiles.length) {
+        cardContainer.innerHTML = "<p style='text-align:center'>Plus de profils 💙</p>";
+        return;
+    }
+
+    const p = profiles[index];
+    cardContainer.innerHTML = `
+        <div class="card">
+            <img src="${p.photo}">
+            <div class="card-content">
+                <h2>${p.name}, ${p.age} ans</h2>
+                <p><strong>Handicap :</strong> ${p.handicap}</p>
+                <p>${p.bio}</p>
+            </div>
+        </div>
+    `;
+}
+
+document.querySelector(".like").onclick = () => swipe("like");
+document.querySelector(".dislike").onclick = () => swipe("dislike");
+
+function swipe(choice) {
+    if (choice === "like") {
+        receiveLike(profiles[index].name);
+    }
+    index++;
+    showProfile();
+}
+
+function receiveLike(name) {
+    notifications.push(`❤️ ${name} a aimé ton profil`);
+    notifCount.textContent = notifications.length;
+    notifCount.classList.remove("hidden");
+}
+
+function openInbox() {
+    swipeSection.classList.add("hidden");
+    inboxSection.classList.remove("hidden");
+
+    messages.innerHTML = "";
+    notifications.forEach(n => {
+        messages.innerHTML += `<div class="message">${n}</div>`;
+    });
+
+    notifications = [];
+    notifCount.classList.add("hidden");
+}
+</script>
+
+</body>
+</html>
